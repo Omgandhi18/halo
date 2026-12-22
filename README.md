@@ -120,3 +120,7 @@ Hot corners, sounds and sharing menus aren't included.
 ## Credits
 
 Halo is in the spirit of Arc, the pie-menu launcher.
+
+## License
+
+[MIT](LICENSE)
