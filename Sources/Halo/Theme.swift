@@ -9,14 +9,20 @@ struct Theme: Codable, Equatable {
 
     var background = Background.glass
     var mode = Mode.system
-    var accent: String?  // "#RRGGBB"; nil follows the system accent colour
-    var tint: String?    // "#RRGGBB"; nil leaves the disc untinted
+    var palette: Palette?  // colours with a light and a dark version; nil for the system's own
+    var accent: String?  // "#RRGGBB"; nil follows the palette, or the system accent colour
+    var tint: String?    // "#RRGGBB"; nil follows the palette, or leaves the disc untinted
     var art: Art?        // illustrations; nil for a plain disc
     var iconSize = Layout.iconSize
     var showLabels = true
 
-    var accentColor: Color { accent.flatMap(Color.init(hex:)) ?? .accentColor }
-    var tintColor: Color? { tint.flatMap(Color.init(hex:)) }
+    func accentColor(_ scheme: ColorScheme) -> Color {
+        (accent ?? palette?.colors(scheme).accent).flatMap(Color.init(hex:)) ?? .accentColor
+    }
+
+    func tintColor(_ scheme: ColorScheme) -> Color? {
+        (tint ?? palette?.colors(scheme).tint).flatMap(Color.init(hex:))
+    }
 
     var colorScheme: ColorScheme? {
         switch mode {
@@ -27,26 +33,52 @@ struct Theme: Codable, Equatable {
     }
 }
 
+/// The colours of a plain theme.
+enum Palette: String, Codable, CaseIterable {
+    case midnight, ember, forest, paper, mono
+
+    func colors(_ scheme: ColorScheme) -> (accent: String, tint: String) {
+        let isDark = scheme == .dark
+        return switch self {
+        case .midnight: isDark ? ("#7C8CFF", "#14162B") : ("#5B6CFF", "#E8EAFF")
+        case .ember: isDark ? ("#FF8A3D", "#2A1512") : ("#F0732A", "#FFE6D8")
+        case .forest: isDark ? ("#4CC38A", "#10231B") : ("#2FA36B", "#E0F2E7")
+        case .paper: isDark ? ("#E09A4A", "#2B251D") : ("#D9822B", "#F6F1E7")
+        case .mono: isDark ? ("#8E8E93", "#1C1C1E") : ("#8E8E93", "#F2F2F4")
+        }
+    }
+}
+
 extension Theme {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let base = Theme()
         background = try c.decodeIfPresent(Background.self, forKey: .background) ?? base.background
         mode = try c.decodeIfPresent(Mode.self, forKey: .mode) ?? base.mode
+        palette = try c.decodeIfPresent(Palette.self, forKey: .palette)
         accent = try c.decodeIfPresent(String.self, forKey: .accent)
         tint = try c.decodeIfPresent(String.self, forKey: .tint)
         art = try c.decodeIfPresent(Art.self, forKey: .art)
         iconSize = try c.decodeIfPresent(Double.self, forKey: .iconSize) ?? base.iconSize
         showLabels = try c.decodeIfPresent(Bool.self, forKey: .showLabels) ?? base.showLabels
+
+        // Plain themes used to be saved as one fixed pair of colours. Recognise those, so they get both versions.
+        if palette == nil, let accent, let tint, let match = Palette.allCases.first(where: { palette in
+            [ColorScheme.light, .dark].contains { palette.colors($0) == (accent, tint) }
+        }) {
+            palette = match
+            self.accent = nil
+            self.tint = nil
+        }
     }
 
     static let presets: [(name: String, theme: Theme)] = [
         ("System", Theme()),
-        ("Midnight", Theme(background: .solid, mode: .dark, accent: "#7C8CFF", tint: "#14162B")),
-        ("Ember", Theme(background: .solid, mode: .dark, accent: "#FF8A3D", tint: "#2A1512")),
-        ("Forest", Theme(background: .solid, mode: .dark, accent: "#4CC38A", tint: "#10231B")),
-        ("Paper", Theme(background: .solid, mode: .light, accent: "#D9822B", tint: "#F6F1E7")),
-        ("Mono", Theme(background: .solid, mode: .dark, accent: "#8E8E93", tint: "#1C1C1E")),
+        ("Midnight", Theme(background: .solid, palette: .midnight)),
+        ("Ember", Theme(background: .solid, palette: .ember)),
+        ("Forest", Theme(background: .solid, palette: .forest)),
+        ("Paper", Theme(background: .solid, palette: .paper)),
+        ("Mono", Theme(background: .solid, palette: .mono)),
     ]
 
     static let illustrated: [(name: String, theme: Theme)] = [
@@ -58,11 +90,12 @@ extension Theme {
         ("Deep Sea", Theme(background: .solid, mode: .dark, accent: "#E5533F", tint: "#0A3A6B", art: .ocean)),
     ]
 
-    /// Takes a preset's colours and keeps the person's icon size and label choice.
+    /// Takes a preset's colours and keeps the person's icon size, label choice and, between plain themes, light or dark.
     func applying(_ preset: Theme) -> Theme {
         var new = preset
         new.iconSize = iconSize
         new.showLabels = showLabels
+        if art == nil, preset.art == nil { new.mode = mode }
         return new
     }
 }

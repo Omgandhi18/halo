@@ -2,22 +2,29 @@ import SwiftUI
 
 struct AppearanceScreen: View {
     @Bindable var store: SettingsStore
+    @Environment(\.colorScheme) private var systemScheme
+
+    private var scheme: ColorScheme { store.theme.colorScheme ?? systemScheme }
 
     var body: some View {
         VStack(spacing: 0) {
             HaloPreview(config: store.config, theme: store.theme)
             Form {
                 Section("Illustrated themes") { gallery(Theme.illustrated, columns: 3) }
-                Section("Plain themes") { gallery(Theme.presets, columns: Theme.presets.count) }
+                Section("Plain themes") {
+                    gallery(Theme.presets, columns: Theme.presets.count)
+                    Picker("Mode", selection: $store.theme.mode) {
+                        ForEach(Theme.Mode.allCases, id: \.self) { Text($0.label) }
+                    }
+                    .pickerStyle(.segmented)
+                    .disabled(store.theme.art != nil)  // illustrations are drawn for one mode
+                }
                 Section("Colors") {
                     Picker("Background", selection: $store.theme.background) {
                         ForEach(Theme.Background.allCases, id: \.self) { Text($0.label) }
                     }
-                    Picker("Mode", selection: $store.theme.mode) {
-                        ForEach(Theme.Mode.allCases, id: \.self) { Text($0.label) }
-                    }
-                    ColorRow(label: "Highlight", hex: $store.theme.accent, fallback: .accentColor)
-                    ColorRow(label: "Background tint", hex: $store.theme.tint, fallback: Color(nsColor: .windowBackgroundColor))
+                    ColorRow(label: "Highlight", hex: $store.theme.accent, color: store.theme.accentColor(scheme))
+                    ColorRow(label: "Background tint", hex: $store.theme.tint, color: store.theme.tintColor(scheme) ?? Color(nsColor: .windowBackgroundColor))
                 }
                 Section("Size") {
                     Slider(value: $store.config.radius.or(Layout.defaultRadius), in: Layout.radii) { Text("Halo") }
@@ -39,7 +46,8 @@ struct AppearanceScreen: View {
                     store.theme = theme
                 } label: {
                     VStack(spacing: 6) {
-                        ThemeSwatch(theme: preset.theme)
+                        ThemeSwatch(theme: theme)
+                            .environment(\.colorScheme, theme.colorScheme ?? systemScheme)
                             .padding(3)
                             .overlay {
                                 RoundedRectangle(cornerRadius: preset.theme.art == nil ? ThemeSwatch.size : 14)
@@ -99,6 +107,7 @@ private struct ThemeSwatch: View {
     private static let artRadius = 32.0
     private static let artSlices = 6
     let theme: Theme
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         if theme.art == nil { disc } else { illustration }
@@ -111,10 +120,10 @@ private struct ThemeSwatch: View {
 
     private var disc: some View {
         Circle()
-            .fill(theme.tintColor ?? Color(nsColor: .windowBackgroundColor))
+            .fill(theme.tintColor(colorScheme) ?? Color(nsColor: .windowBackgroundColor))
             .strokeBorder(.primary.opacity(0.2), lineWidth: 1)
             .overlay {
-                Wedge(start: 0, end: .pi / 2, inner: Self.size * 0.18, outer: Self.size * 0.42).fill(theme.accentColor)
+                Wedge(start: 0, end: .pi / 2, inner: Self.size * 0.18, outer: Self.size * 0.42).fill(theme.accentColor(colorScheme))
             }
             .frame(width: Self.size, height: Self.size)
     }
@@ -123,12 +132,12 @@ private struct ThemeSwatch: View {
 private struct ColorRow: View {
     let label: String
     @Binding var hex: String?
-    let fallback: Color
+    let color: Color  // what shows now, custom or not
 
     var body: some View {
         LabeledContent(label) {
             if hex != nil { Button("Use Default") { hex = nil }.buttonStyle(.link) }
-            ColorPicker(label, selection: Binding(get: { hex.flatMap(Color.init(hex:)) ?? fallback }, set: { hex = $0.hex }),
+            ColorPicker(label, selection: Binding(get: { color }, set: { hex = $0.hex }),
                         supportsOpacity: false)
                 .labelsHidden()
         }

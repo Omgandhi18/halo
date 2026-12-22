@@ -5,7 +5,7 @@ import Testing
 
 @Test func configSurvivesSaveAndLoad() throws {
     var config = try JSONDecoder().decode(HaloConfig.self, from: Data(ConfigStore.starter.utf8))
-    config.theme = Theme(background: .solid, mode: .dark, accent: "#7C8CFF", tint: "#14162B", iconSize: 36, showLabels: false)
+    config.theme = Theme(background: .solid, mode: .dark, palette: .ember, accent: "#112233", iconSize: 36, showLabels: false)
     let saved = try ConfigStore.encode(config)
     let loaded = try JSONDecoder().decode(HaloConfig.self, from: saved)
     #expect(try ConfigStore.encode(loaded) == saved)
@@ -24,7 +24,32 @@ import Testing
 @Test func presetsKeepSizeAndLabels() {
     let mine = Theme(iconSize: 40, showLabels: false)
     let new = mine.applying(Theme.presets[1].theme)
-    #expect(new.iconSize == 40 && !new.showLabels && new.tint == Theme.presets[1].theme.tint)
+    #expect(new.iconSize == 40 && !new.showLabels && new.palette == .midnight)
+}
+
+@Test func plainThemesHaveLightAndDark() throws {
+    for preset in Theme.presets.dropFirst() {
+        #expect(preset.theme.mode == .system)
+        #expect(preset.theme.tintColor(.light) != preset.theme.tintColor(.dark))
+    }
+    #expect(Set(Theme.presets.compactMap(\.theme.palette)).count == Palette.allCases.count)
+
+    // Light or dark is kept between plain themes, but not taken from an illustrated one.
+    let dark = Theme(mode: .dark).applying(Theme.presets[4].theme)
+    #expect(dark.mode == .dark && dark.palette == .paper)
+    #expect(Theme.illustrated[0].theme.applying(Theme.presets[4].theme).mode == .system)
+    #expect(dark.applying(Theme.illustrated[0].theme) == Theme.illustrated[0].theme)
+
+    // A custom colour wins over the palette in both.
+    let custom = Theme(palette: .paper, tint: "#112233")
+    #expect(custom.tintColor(.light)?.hex == "#112233" && custom.tintColor(.dark)?.hex == "#112233")
+}
+
+@Test func oldPlainThemesGetAPalette() throws {
+    func load(_ json: String) throws -> Theme { try JSONDecoder().decode(Theme.self, from: Data(json.utf8)) }
+    let paper = try load(##"{"background":"solid","mode":"light","accent":"#D9822B","tint":"#F6F1E7"}"##)
+    #expect(paper == Theme(background: .solid, mode: .light, palette: .paper))
+    #expect(try load(##"{"accent":"#D9822B","tint":"#000000"}"##) == Theme(accent: "#D9822B", tint: "#000000"))
 }
 
 @Test func hexColors() {
@@ -35,6 +60,9 @@ import Testing
     for preset in Theme.presets + Theme.illustrated {
         #expect(preset.theme.accent.map { Color(hex: $0) != nil } ?? true)
         #expect(preset.theme.tint.map { Color(hex: $0) != nil } ?? true)
+    }
+    for colors in Palette.allCases.flatMap({ [$0.colors(.light), $0.colors(.dark)] }) {
+        #expect(Color(hex: colors.accent) != nil && Color(hex: colors.tint) != nil)
     }
 }
 

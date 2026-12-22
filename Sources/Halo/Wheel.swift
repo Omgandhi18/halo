@@ -269,7 +269,7 @@ struct WheelView: View {
                     let wedge = Wedge(start: mid - slice / 2 + Layout.wedgeGap, end: mid + slice / 2 - Layout.wedgeGap,
                                       inner: inner + Layout.ringInset, outer: outer - Layout.ringInset)
                     (theme.art?.highlightShape(wedge, count: count) ?? AnyShape(wedge))
-                        .fill(theme.accentColor.opacity(theme.art == nil ? 0.55 : 0.9))
+                        .fill(theme.accentColor(colorScheme).opacity(theme.art == nil ? 0.55 : 0.9))
                         .id(i)
                 }
             }
@@ -325,6 +325,7 @@ struct WheelView: View {
 /// The disc with its art, and `highlight` between what's printed on it and what sits on its rim.
 struct WheelBackdrop<Highlight: View>: View {
     private static var artOnGlass: Double { 0.6 }  // lets glass show through the printed layer
+    private static var tintOnLightGlass: Double { 0.35 }  // light glass turns a pale tint vivid, hiding the highlight
 
     let theme: Theme
     let radius: Double
@@ -332,6 +333,7 @@ struct WheelBackdrop<Highlight: View>: View {
     let highlighted: Int?
     let isAnimated: Bool
     @ViewBuilder let highlight: Highlight
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         ZStack {
@@ -351,15 +353,19 @@ struct WheelBackdrop<Highlight: View>: View {
         }
     }
 
+    private var glassTint: Color? {
+        theme.tintColor(colorScheme)?.opacity(colorScheme == .light ? Self.tintOnLightGlass : 1)
+    }
+
     @ViewBuilder
     private var disc: some View {
         let shape = theme.art?.discShape(count: count) ?? AnyShape(Circle())
         switch theme.background {
-        case .glass: Color.clear.glassEffect(.regular.tint(theme.tintColor), in: shape)
-        case .clear: Color.clear.glassEffect(.clear.tint(theme.tintColor), in: shape)
+        case .glass: Color.clear.glassEffect(.regular.tint(glassTint), in: shape)
+        case .clear: Color.clear.glassEffect(.clear.tint(glassTint), in: shape)
         case .solid:
             shape
-                .fill(theme.tintColor ?? Color(nsColor: .windowBackgroundColor))
+                .fill(theme.tintColor(colorScheme) ?? Color(nsColor: .windowBackgroundColor))
                 .stroke(.primary.opacity(theme.art == nil ? 0.12 : 0), lineWidth: 1)
         }
     }
