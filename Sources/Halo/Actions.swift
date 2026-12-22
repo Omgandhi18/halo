@@ -359,7 +359,7 @@ enum AppLocator {
     static func icon(for app: String) -> NSImage? {
         if let cached = icons[app] { return cached }
         guard let url = url(for: app) else { return nil }
-        let icon = NSWorkspace.shared.icon(forFile: url.path)
+        let icon = NSWorkspace.shared.icon(forFile: url.resolvingSymlinksInPath().path)  // Safari is a link, whose icon has an arrow
         icons[app] = icon
         return icon
     }

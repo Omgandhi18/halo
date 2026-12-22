@@ -149,7 +149,7 @@ enum ConfigStore {
     static let starter = """
     {
       "radius": 150,
-      "terminal": "Ghostty",
+      "terminal": "Terminal",
       "historySize": 8,
       "menus": [
         {
@@ -157,12 +157,12 @@ enum ConfigStore {
           "hotkey": "ctrl+space",
           "items": [
             { "title": "Finder", "type": "app", "app": "Finder" },
-            { "title": "Chrome", "type": "app", "app": "Google Chrome" },
-            { "title": "Xcode", "type": "app", "app": "Xcode" },
-            { "title": "VS Code", "type": "app", "app": "Visual Studio Code" },
-            { "title": "Ghostty", "type": "app", "app": "Ghostty" },
-            { "title": "Slack", "type": "app", "app": "Slack" },
-            { "title": "Claude", "type": "app", "app": "Claude" },
+            { "title": "Safari", "type": "app", "app": "Safari" },
+            { "title": "Mail", "type": "app", "app": "Mail" },
+            { "title": "Calendar", "type": "app", "app": "Calendar" },
+            { "title": "Notes", "type": "app", "app": "Notes" },
+            { "title": "Music", "type": "app", "app": "Music" },
+            { "title": "Terminal", "type": "app", "app": "Terminal" },
             { "title": "Dev", "type": "group", "icon": "hammer", "items": [
               { "title": "Documents", "type": "terminal", "path": "~/Documents" },
               { "title": "New UUID", "type": "clipboard", "op": "uuid" },
