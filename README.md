@@ -1,107 +1,123 @@
-# Halo
+<p align="center">
+  <img src="docs/hero.png" width="720" alt="Three Halo wheels: Haunted with a skeleton on the rim, a cartoon character with eyes and gloves, and a cherry blossom">
+</p>
 
-A radial quick launcher for macOS, in the spirit of Arc (the pie-menu launcher). A menu-bar app: press a hotkey and a wheel of shortcuts opens around the pointer.
+<h1 align="center">Halo</h1>
 
-## Use
+<p align="center">A pie-menu launcher for macOS. Hold a hotkey, point at a slice, let go.</p>
 
-- **Hold, point, release.** Hold the hotkey, move the pointer toward a slice, then let go to run it.
-- **Tap.** Tap the hotkey and the wheel stays open. Then click a slice, press `1`–`9`, or use the arrow keys and Return.
-- `Tab` / `Shift+Tab` switch menus. `Esc` (or clicking the centre) backs out of a group, then closes the wheel.
-- Menu bar icon: open any menu, or **Settings** (⌘,). Opening Halo again from Finder or Spotlight also shows Settings.
+Halo lives in your menu bar. Press ⌃Space and a wheel of shortcuts opens around the pointer. Slices can open apps, links and folders, clean up what's on your clipboard, move windows, take screenshots or run your own scripts.
 
-## Settings
-
-| Screen | What's there |
-|---|---|
-| General | launch at login, the terminal to use, clipboard history size, where the config file is |
-| Appearance | illustrated themes (Sakura, Haunted, Pixel, Toon, Galaxy, Deep Sea) and plain ones, each in light and dark, background (glass, clear or solid), highlight and tint colours, halo and icon size, labels, with a live preview |
-| Menus | add, reorder and delete menus, record a hotkey, and edit each slice. Drag a slice by its handle, or right-click it for Move Up and Move Down |
-
-Changes apply at once and are saved for you.
+It also has six illustrated themes. In three of them, something with eyes watches where you point.
 
 ## Install
 
+You build Halo from source, which takes one command. There's no ready-made download yet.
+
+You need:
+
+- macOS 26 or later
+- Xcode 26 or later, opened once so it can finish setting up
+
+An Apple Developer account is optional. Halo is built and tested with Xcode 27.3 on macOS 27.3.
+
 ```sh
-./scripts/install.sh                                      # build, sign, copy to ~/Applications, launch
-xcodebuild test -project Halo.xcodeproj -scheme Halo      # logic tests
+git clone https://github.com/Omgandhi18/halo.git
+cd halo
+./scripts/install.sh
 ```
 
-Or open `Halo.xcodeproj` and press Run. The project signs with an "Apple Development" identity (override it with `HALO_SIGN_IDENTITY` in the script), so macOS keeps the Accessibility grant across rebuilds. Quit the installed Halo first when you run from Xcode, or the two compete for the same hotkeys.
+The script builds Halo, copies it to `~/Applications` and opens it. Look for the small segmented wheel in the menu bar.
+
+**To update**, run `git pull` and then `./scripts/install.sh` again.
+
+**To uninstall**, turn off **Launch at login** in Settings, quit Halo from its menu bar icon, then delete `~/Applications/Halo.app` and `~/.config/halo`.
+
+### Permissions
+
+Halo works without any permissions until a slice needs one, and macOS asks at that point.
+
+| To do this | macOS asks for |
+|---|---|
+| paste text, press keys, move windows | Accessibility |
+| take screenshots, copy text off the screen | Screen Recording |
+| control another app with AppleScript | Automation, once per app |
+
+Without an Apple Development certificate, the build is signed for your Mac only. That works fine, but macOS treats each rebuild as a new app. If pasting or window moves stop working after an update, remove Halo under **System Settings → Privacy & Security → Accessibility** and add it again. To avoid this, sign with your own certificate by passing your team ID:
+
+```sh
+HALO_TEAM=ABCDE12345 ./scripts/install.sh
+```
+
+### If ⌃Space does nothing
+
+macOS uses ⌃Space to switch keyboard languages if you have more than one. Either turn that off in **System Settings → Keyboard → Keyboard Shortcuts → Input Sources**, or record a different hotkey in Halo's settings.
+
+## Use
+
+- **Hold, point, let go.** Hold the hotkey, move toward a slice and release to run it.
+- **Or tap.** Tap the hotkey and the wheel stays open. Click a slice, press `1`–`9`, or use the arrow keys and Return.
+- `Tab` and `Shift+Tab` switch menus.
+- `Esc`, or a click in the centre, backs out of a group and then closes the wheel.
+
+You start with three menus:
+
+| Menu | Opens with | What's in it |
+|---|---|---|
+| Apps | ⌃Space | everyday apps, plus a Dev group with UUIDs, timestamps, JSON and Base64 |
+| Clipboard | ⌃⌥V | your recent copies, web searches, plain text, clean links, change case, copy text off the screen |
+| System | `Tab` from another menu | snap windows, screenshot, dark mode, mute, lock, sleep |
+
+## Make it yours
+
+Open **Settings** from the menu bar icon, or by opening Halo again from Spotlight. Changes apply straight away.
+
+<img src="docs/settings.png" width="720" alt="Halo's Appearance settings, with a live preview of the Haunted theme above the theme gallery">
+
+- **Menus:** add, reorder and delete menus, record hotkeys and edit each slice. Drag a slice by its handle to move it.
+- **Appearance:** pick a theme, then change colours, background, sizes and labels if you like.
+- **General:** launch at login, which terminal to use, and how many copies to remember.
+
+### Illustrated themes
+
+They're animated while the wheel is open, and stay still if you use Reduce Motion.
+
+<img src="docs/themes.png" width="720" alt="The six illustrated themes: Sakura, Haunted, Pixel, Toon, Galaxy and Deep Sea">
+
+### Plain themes
+
+Each has a light and a dark version, and can follow your Mac. A sixth theme, System, is plain glass.
+
+<img src="docs/plain-themes.png" width="720" alt="Midnight, Ember, Forest, Paper and Mono in light and dark">
+
+## Privacy
+
+Halo has no analytics and no account, and it makes no network requests of its own. Clipboard history is kept in memory only, and copies that password managers mark as private are skipped. A slice that searches the web opens your browser with the clipboard text in the link, so that text goes to the site you chose.
+
+## Config file
+
+Everything is saved in `~/.config/halo/config.json`, so you can back it up or copy it to another Mac. [docs/config.md](docs/config.md) lists every option, along with a few recipes.
+
+## Working on Halo
+
+Open `Halo.xcodeproj` in Xcode, or run the tests from a terminal. This needs no certificate:
+
+```sh
+xcodebuild test -project Halo.xcodeproj -scheme Halo CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
+```
+
+Quit the installed Halo before you run it from Xcode, or both copies will compete for the same hotkeys.
 
 ```
 Sources/Halo/            app, wheel, actions, config
 Sources/Halo/Settings/   the settings screens
 Sources/Halo/Art/        the illustrated themes, one file each
-Resources/               AppIcon.icon (opens in Icon Composer), menu bar icon, Info.plist
+Resources/               app icon (opens in Icon Composer), menu bar icon, Info.plist
 Tests/HaloTests/         logic tests
 ```
 
-Permissions are requested the first time a feature needs them:
+Hot corners, sounds and sharing menus aren't included.
 
-| Feature | Permission |
-|---|---|
-| `paste`, `keys`, `window` | Accessibility |
-| `screenshot` | Screen Recording |
-| `applescript` that controls another app | Automation (per app) |
+## Credits
 
-## Config file
-
-You don't need to touch this. Settings are stored in `~/.config/halo/config.json`, and you can still edit it by hand. Halo picks up your edits the next time you press a hotkey or open Settings, and rewrites the formatting when you next change something there. If the JSON is invalid, Halo shows the error, keeps the last good config and never saves over the file.
-
-```json
-{
-  "radius": 150,
-  "terminal": "Ghostty",
-  "historySize": 8,
-  "theme": { "background": "solid", "mode": "system", "palette": "midnight", "iconSize": 30, "showLabels": true },
-  "menus": [
-    { "name": "Apps", "hotkey": "opt+space", "items": [ { "title": "Safari", "type": "app", "app": "Safari" } ] }
-  ]
-}
-```
-
-Hotkeys look like `opt+space`, `ctrl+opt+v` or `cmd+shift+1`. Modifiers are `cmd`, `opt`, `ctrl` and `shift`. Keys are letters, digits, punctuation, `space`, `return`, `tab`, `esc`, `delete`, the arrows and `f1`–`f12`. A menu doesn't need a hotkey; you can reach it with `Tab`.
-
-`background` is `glass`, `clear` or `solid`; `mode` is `system`, `light` or `dark`; `palette` is `midnight`, `ember`, `forest`, `paper` or `mono`, each with light and dark colours; `accent` and `tint` (`#RRGGBB`) replace the palette's colours; `art` is `sakura`, `haunted`, `pixel`, `toon`, `galaxy` or `ocean`, or left out for a plain disc. Every theme field is optional.
-
-Every item has a `title`, a `type` and an optional `icon` (an SF Symbol name). App items use the app's own icon by default.
-
-| type | fields | does |
-|---|---|---|
-| `app` | `app` (name, bundle id or path) | open or focus an app |
-| `apps` | `apps` (list) | open several apps |
-| `url` | `url` | open a link. `{clipboard}` is replaced with the URL-encoded clipboard, so one item covers any search site |
-| `folder` | `path` | open in Finder |
-| `terminal` | `path`, optional `app` | open a folder in your terminal (top-level `terminal`) |
-| `paste` | `text` | type a saved snippet into the front app, then restore your clipboard |
-| `copy` | `text` | put text on the clipboard |
-| `shell` | `command` | run with `zsh -lc`. The clipboard is in `$HALO_CLIPBOARD`, never pasted into the command |
-| `applescript` | `script` | run with `osascript` |
-| `shortcut` | `shortcut` | run an Apple Shortcut by name |
-| `keys` | `keys` | press a key combo, e.g. `ctrl+cmd+q` |
-| `clipboard` | `op` | transform the clipboard (see below) |
-| `history` | – | your last copies as a sub-wheel. Pick one to copy it again |
-| `screenshot` | `capture`: `selection` / `window` / `screen` / `text`, optional `toFile` | to the clipboard by default. `text` copies the text found in the area you select |
-| `window` | `position`: `left` `right` `top` `bottom` `topLeft` `topRight` `bottomLeft` `bottomRight` `maximize` `center` | move the front window on the screen the pointer is on |
-| `group` | `items` | a sub-wheel |
-| `combo` | `steps` (items) | run several items in order |
-| `copyFiles` / `copyPaths` | – | pick files and copy them (or their paths) |
-
-Clipboard `op`s: `uppercase` `lowercase` `titleCase` `camelCase` `snakeCase` `kebabCase` `slugify` `trim` `plainText` `base64Encode` `base64Decode` `urlEncode` `urlDecode` `jsonFormat` `jsonMinify` `sortLines` `dedupeLines` `joinLines` `count` `cleanLink` `hexToRgb` `rgbToHex` `timestampToDate` `uuid` `password` `timestamp` `date` `time` `dateTime` `clear`.
-
-The JSON ops keep key order and number spelling, because they re-indent the text rather than re-encoding it. Clipboard history stays in memory only and skips copies that password managers mark as concealed.
-
-Recipes from Arc's gallery that need no special type:
-
-```json
-{ "title": "Dark Mode", "type": "applescript", "script": "tell application \"System Events\" to tell appearance preferences to set dark mode to not dark mode" }
-{ "title": "Volume Up", "type": "applescript", "script": "set volume output volume ((output volume of (get volume settings)) + 10)" }
-{ "title": "Sleep", "type": "shell", "command": "pmset sleepnow" }
-{ "title": "Screen Saver", "type": "shell", "command": "open -a ScreenSaverEngine" }
-{ "title": "Ask ChatGPT", "type": "url", "url": "https://chatgpt.com/?q={clipboard}" }
-{ "title": "YouTube", "type": "url", "url": "https://www.youtube.com/results?search_query={clipboard}" }
-```
-
-## Not included (vs Arc)
-
-Left out: triggers other than hotkeys (hot corners, pointer shake), sounds, the iPhone remote (Arc Mirror), Create with AI, sharing menu packages, and the image and video converters. Use a `shell` item with `sips` or `ffmpeg` if you need conversion.
+Halo is in the spirit of Arc, the pie-menu launcher.
