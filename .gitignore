@@ -4,3 +4,4 @@ build/
 xcuserdata/
 .DS_Store
 brag-output/
+dist/

@@ -12,26 +12,15 @@ It also has six illustrated themes. In three of them, something with eyes watche
 
 ## Install
 
-You build Halo from source, which takes one command. There's no ready-made download yet.
+1. Download **Halo-0.2.dmg** from the [latest release](https://github.com/Omgandhi18/halo/releases/latest).
+2. Open it and drag Halo to Applications.
+3. Open Halo, then look for the small segmented wheel in the menu bar.
 
-You need:
+You need macOS 26 or later. The download is signed and notarized by Apple.
 
-- macOS 26 or later
-- Xcode 26 or later, opened once so it can finish setting up
+**To update**, quit Halo, download the new version and replace the old one.
 
-An Apple Developer account is optional. Halo is built and tested with Xcode 27.3 on macOS 27.3.
-
-```sh
-git clone https://github.com/Omgandhi18/halo.git
-cd halo
-./scripts/install.sh
-```
-
-The script builds Halo, copies it to `~/Applications` and opens it. Look for the small segmented wheel in the menu bar.
-
-**To update**, run `git pull` and then `./scripts/install.sh` again.
-
-**To uninstall**, turn off **Launch at login** in Settings, quit Halo from its menu bar icon, then delete `~/Applications/Halo.app` and `~/.config/halo`.
+**To uninstall**, turn off **Launch at login** in Settings, quit Halo from its menu bar icon, then delete Halo from Applications and the folder `~/.config/halo`.
 
 ### Permissions
 
@@ -42,12 +31,6 @@ Halo works without any permissions until a slice needs one, and macOS asks at th
 | paste text, press keys, move windows | Accessibility |
 | take screenshots, copy text off the screen | Screen Recording |
 | control another app with AppleScript | Automation, once per app |
-
-Without an Apple Development certificate, the build is signed for your Mac only. That works fine, but macOS treats each rebuild as a new app. If pasting or window moves stop working after an update, remove Halo under **System Settings → Privacy & Security → Accessibility** and add it again. To avoid this, sign with your own certificate by passing your team ID:
-
-```sh
-HALO_TEAM=ABCDE12345 ./scripts/install.sh
-```
 
 ### If ⌃Space does nothing
 
@@ -99,6 +82,22 @@ Halo has no analytics and no account, and it makes no network requests of its ow
 Everything is saved in `~/.config/halo/config.json`, so you can back it up or copy it to another Mac. [docs/config.md](docs/config.md) lists every option, along with a few recipes.
 
 ## Working on Halo
+
+To build Halo yourself you need Xcode 26 or later. It's built and tested with Xcode 27.3 on macOS 27.3.
+
+```sh
+git clone https://github.com/Omgandhi18/halo.git
+cd halo
+./scripts/install.sh
+```
+
+The script builds Halo, copies it to `~/Applications` and opens it. If you also have the downloaded copy, keep only one, or they'll compete for the same hotkeys.
+
+Without an Apple Development certificate, your build is signed for your Mac only. That works fine, but macOS treats each rebuild as a new app. If pasting or window moves stop working after an update, remove Halo under **System Settings → Privacy & Security → Accessibility** and add it again. To avoid this, sign with your own certificate by passing your team ID:
+
+```sh
+HALO_TEAM=ABCDE12345 ./scripts/install.sh
+```
 
 Open `Halo.xcodeproj` in Xcode, or run the tests from a terminal. This needs no certificate:
 
