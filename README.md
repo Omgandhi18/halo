@@ -14,7 +14,7 @@ A radial quick launcher for macOS, in the spirit of Arc (the pie-menu launcher).
 | Screen | What's there |
 |---|---|
 | General | launch at login, the terminal to use, clipboard history size, where the config file is |
-| Appearance | themes, background (glass, clear or solid), light or dark, highlight and tint colours, halo and icon size, labels, with a live preview |
+| Appearance | illustrated themes (Sakura, Haunted, Pixel, Toon, Galaxy, Deep Sea) and plain ones, background (glass, clear or solid), light or dark, highlight and tint colours, halo and icon size, labels, with a live preview |
 | Menus | add, reorder and delete menus, record a hotkey, and edit each slice. Drag a slice by its handle, or right-click it for Move Up and Move Down |
 
 Changes apply at once and are saved for you.
@@ -31,6 +31,7 @@ Or open `Halo.xcodeproj` and press Run. The project signs with an "Apple Develop
 ```
 Sources/Halo/            app, wheel, actions, config
 Sources/Halo/Settings/   the settings screens
+Sources/Halo/Art/        the illustrated themes, one file each
 Resources/               AppIcon.icon (opens in Icon Composer), menu bar icon, Info.plist
 Tests/HaloTests/         logic tests
 ```
@@ -61,7 +62,7 @@ You don't need to touch this. Settings are stored in `~/.config/halo/config.json
 
 Hotkeys look like `opt+space`, `ctrl+opt+v` or `cmd+shift+1`. Modifiers are `cmd`, `opt`, `ctrl` and `shift`. Keys are letters, digits, punctuation, `space`, `return`, `tab`, `esc`, `delete`, the arrows and `f1`–`f12`. A menu doesn't need a hotkey; you can reach it with `Tab`.
 
-`background` is `glass`, `clear` or `solid`; `mode` is `system`, `light` or `dark`. Every theme field is optional.
+`background` is `glass`, `clear` or `solid`; `mode` is `system`, `light` or `dark`; `art` is `sakura`, `haunted`, `pixel`, `toon`, `galaxy` or `ocean`, or left out for a plain disc. Every theme field is optional.
 
 Every item has a `title`, a `type` and an optional `icon` (an SF Symbol name). App items use the app's own icon by default.
 

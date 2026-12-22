@@ -98,7 +98,9 @@ final class WheelController {
             c.y = min(max(c.y, frame.minY + half), frame.maxY - half)
         }
         center = c
-        panel.setFrame(NSRect(x: c.x - half, y: c.y - half, width: half * 2, height: half * 2), display: true)
+        // Art may stick out further than the wheel's own margin; near a screen edge it just runs off screen.
+        let reach = model.theme.art == nil ? half : model.radius + max(Layout.margin, ArtView.margin(radius: model.radius))
+        panel.setFrame(NSRect(x: c.x - reach, y: c.y - reach, width: reach * 2, height: reach * 2), display: true)
         panel.appearance = model.theme.mode.appearance
         model.appeared = false
         panel.orderFrontRegardless()
@@ -114,6 +116,7 @@ final class WheelController {
         monitors = []
         holding = false
         panel.orderOut(nil)
+        model.appeared = false  // stops the art's animation
     }
 
     // MARK: - Navigation
@@ -248,6 +251,8 @@ final class WheelController {
 
 struct WheelView: View {
     let model: WheelModel
+    var isAnimated = true
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let outer = model.radius
@@ -258,35 +263,44 @@ struct WheelView: View {
         let theme = model.theme
 
         ZStack {
-            disc(theme)
+            WheelBackdrop(theme: theme, radius: outer, count: count, highlighted: model.highlighted, isAnimated: isAnimated && model.appeared) {
+                if let i = model.highlighted, model.items.indices.contains(i) {
+                    let mid = WheelGeometry.angle(of: i, count: count)
+                    let wedge = Wedge(start: mid - slice / 2 + Layout.wedgeGap, end: mid + slice / 2 - Layout.wedgeGap,
+                                      inner: inner + Layout.ringInset, outer: outer - Layout.ringInset)
+                    (theme.art?.highlightShape(wedge, count: count) ?? AnyShape(wedge))
+                        .fill(theme.accentColor.opacity(theme.art == nil ? 0.55 : 0.9))
+                        .id(i)
+                }
+            }
             ForEach(Array(model.items.enumerated()), id: \.offset) { i, item in
                 let mid = WheelGeometry.angle(of: i, count: count)
                 let selected = model.highlighted == i
-                Wedge(start: mid - slice / 2 + Layout.wedgeGap, end: mid + slice / 2 - Layout.wedgeGap,
-                      inner: inner + Layout.ringInset, outer: outer - Layout.ringInset)
-                    .fill(theme.accentColor.opacity(selected ? 0.55 : 0))
                 VStack(spacing: 3) {
-                    ItemIcon(item: item).frame(width: theme.iconSize, height: theme.iconSize)
+                    ItemIcon(item: item, isPixelated: theme.art == .pixel).frame(width: theme.iconSize, height: theme.iconSize)
                     if theme.showLabels {
                         Text(item.title)
-                            .font(.system(size: 9.5, weight: .medium))
+                            .font(theme.art?.font(size: 9.5) ?? .system(size: 9.5, weight: .medium))
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                             .frame(maxWidth: Layout.labelWidth)
                     }
                 }
                 .scaleEffect(selected ? 1.12 : 1)
                 .offset(x: iconRadius * sin(mid), y: -iconRadius * cos(mid))
             }
-            Circle()
-                .strokeBorder(.primary.opacity(0.18), lineWidth: 1)
-                .frame(width: inner * 2, height: inner * 2)
+            if theme.art == nil {
+                Circle()
+                    .strokeBorder(.primary.opacity(0.18), lineWidth: 1)
+                    .frame(width: inner * 2, height: inner * 2)
+            }
             VStack(spacing: 4) {
                 Text(model.highlighted.flatMap { model.items.indices.contains($0) ? model.items[$0].title : nil } ?? model.title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(theme.art?.font(size: 13) ?? .system(size: 13, weight: .semibold))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                 if !model.hint.isEmpty {
-                    Text(model.hint).font(.system(size: 9)).foregroundStyle(.secondary)
+                    Text(model.hint).font(theme.art?.font(size: 9) ?? .system(size: 9)).foregroundStyle(.secondary)
                 }
                 if model.showsDots {
                     HStack(spacing: 4) {
@@ -297,6 +311,7 @@ struct WheelView: View {
                 }
             }
             .frame(width: inner * 2 - 18)
+            .environment(\.colorScheme, theme.art?.centerScheme ?? colorScheme)
         }
         .frame(width: outer * 2, height: outer * 2)
         .scaleEffect(model.appeared ? 1 : 0.85)
@@ -305,16 +320,47 @@ struct WheelView: View {
         .animation(.easeOut(duration: 0.1), value: model.highlighted)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+}
+
+/// The disc with its art, and `highlight` between what's printed on it and what sits on its rim.
+struct WheelBackdrop<Highlight: View>: View {
+    private static var artOnGlass: Double { 0.6 }  // lets glass show through the printed layer
+
+    let theme: Theme
+    let radius: Double
+    let count: Int
+    let highlighted: Int?
+    let isAnimated: Bool
+    @ViewBuilder let highlight: Highlight
+
+    var body: some View {
+        ZStack {
+            art(.back)
+            disc.frame(width: radius * 2, height: radius * 2)
+            art(.disc).opacity(theme.background == .solid ? 1 : Self.artOnGlass)
+            highlight.frame(width: radius * 2, height: radius * 2)
+            art(.front)
+        }
+        .frame(width: radius * 2, height: radius * 2)
+    }
 
     @ViewBuilder
-    private func disc(_ theme: Theme) -> some View {
+    private func art(_ layer: Art.Layer) -> some View {
+        if let art = theme.art {
+            ArtView(art: art, layer: layer, radius: radius, count: count, highlighted: highlighted, isAnimated: isAnimated)
+        }
+    }
+
+    @ViewBuilder
+    private var disc: some View {
+        let shape = theme.art?.discShape(count: count) ?? AnyShape(Circle())
         switch theme.background {
-        case .glass: Color.clear.glassEffect(.regular.tint(theme.tintColor), in: Circle())
-        case .clear: Color.clear.glassEffect(.clear.tint(theme.tintColor), in: Circle())
+        case .glass: Color.clear.glassEffect(.regular.tint(theme.tintColor), in: shape)
+        case .clear: Color.clear.glassEffect(.clear.tint(theme.tintColor), in: shape)
         case .solid:
-            Circle()
+            shape
                 .fill(theme.tintColor ?? Color(nsColor: .windowBackgroundColor))
-                .strokeBorder(.primary.opacity(0.12), lineWidth: 1)
+                .stroke(.primary.opacity(theme.art == nil ? 0.12 : 0), lineWidth: 1)
         }
     }
 }
@@ -322,12 +368,14 @@ struct WheelView: View {
 /// An annular slice; angles in radians clockwise from 12 o'clock.
 struct Wedge: Shape {
     var start: Double, end: Double, inner: Double, outer: Double
+    var petals: Int?  // follows the rim of a Flower with this many petals
     private static let segments = 32
 
     func path(in rect: CGRect) -> Path {
         let c = CGPoint(x: rect.midX, y: rect.midY)
         func point(_ t: Int, _ r: Double) -> CGPoint {
             let a = start + (end - start) * Double(t) / Double(Self.segments)
+            let r = r == outer ? r * (petals.map { Flower.rim(at: a, petals: $0) } ?? 1) : r
             return CGPoint(x: c.x + r * sin(a), y: c.y - r * cos(a))
         }
         var path = Path()
@@ -341,11 +389,14 @@ struct Wedge: Shape {
 
 struct ItemIcon: View {
     let item: Item
+    var isPixelated = false
 
     var body: some View {
         if item.icon == nil, item.type == .app || item.type == .apps,
            let app = item.app ?? item.apps?.first, let image = AppLocator.icon(for: app) {
-            Image(nsImage: image).resizable().interpolation(.high)
+            Image(nsImage: isPixelated ? PixelArt.icon(image, key: "app:" + app) : image).resizable().interpolation(isPixelated ? .none : .high)
+        } else if isPixelated, let image = NSImage(systemSymbolName: item.icon ?? item.type.defaultSymbol, accessibilityDescription: nil) {
+            Image(nsImage: PixelArt.icon(image, key: "symbol:" + (item.icon ?? item.type.defaultSymbol))).resizable().interpolation(.none).scaledToFit().padding(3)
         } else {
             Image(systemName: item.icon ?? item.type.defaultSymbol)
                 .resizable()

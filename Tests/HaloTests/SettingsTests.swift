@@ -32,9 +32,31 @@ import Testing
     #expect(Color(hex: "000000")?.hex == "#000000")
     #expect(Color(hex: "#12") == nil)
     #expect(Color(hex: "#GGGGGG") == nil)
-    for preset in Theme.presets {
+    for preset in Theme.presets + Theme.illustrated {
         #expect(preset.theme.accent.map { Color(hex: $0) != nil } ?? true)
         #expect(preset.theme.tint.map { Color(hex: $0) != nil } ?? true)
+    }
+}
+
+@Test func artIsOptionalAndSaved() throws {
+    let old = try JSONDecoder().decode(Theme.self, from: Data(#"{"background":"solid"}"#.utf8))
+    #expect(old.art == nil)
+    for preset in Theme.illustrated {
+        let saved = try JSONDecoder().decode(Theme.self, from: JSONEncoder().encode(preset.theme))
+        #expect(saved == preset.theme && saved.art != nil)
+    }
+    #expect(Set(Theme.illustrated.map(\.theme.art)).count == Art.allCases.count)
+    #expect(Theme.illustrated[0].theme.applying(Theme.presets[0].theme).art == nil)
+}
+
+@Test func petalsLineUpWithSlices() {
+    for count in 1...12 {
+        let petals = Flower.petals(for: count)
+        #expect(petals >= 5)
+        let tip = Flower.rim(at: 0, petals: petals)
+        for i in 0..<count {
+            #expect(abs(Flower.rim(at: WheelGeometry.angle(of: i, count: count), petals: petals) - tip) < 0.0001)
+        }
     }
 }
 

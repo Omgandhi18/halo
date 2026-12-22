@@ -7,7 +7,8 @@ struct AppearanceScreen: View {
         VStack(spacing: 0) {
             HaloPreview(config: store.config, theme: store.theme)
             Form {
-                Section("Theme") { presets }
+                Section("Illustrated themes") { gallery(Theme.illustrated, columns: 3) }
+                Section("Plain themes") { gallery(Theme.presets, columns: Theme.presets.count) }
                 Section("Colors") {
                     Picker("Background", selection: $store.theme.background) {
                         ForEach(Theme.Background.allCases, id: \.self) { Text($0.label) }
@@ -29,9 +30,9 @@ struct AppearanceScreen: View {
         .navigationTitle("Appearance")
     }
 
-    private var presets: some View {
-        HStack(spacing: 14) {
-            ForEach(Theme.presets, id: \.name) { preset in
+    private func gallery(_ presets: [(name: String, theme: Theme)], columns: Int) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: columns), spacing: 14) {
+            ForEach(presets, id: \.name) { preset in
                 let theme = store.theme.applying(preset.theme)
                 let isCurrent = theme == store.theme
                 Button {
@@ -40,7 +41,10 @@ struct AppearanceScreen: View {
                     VStack(spacing: 6) {
                         ThemeSwatch(theme: preset.theme)
                             .padding(3)
-                            .overlay { Circle().strokeBorder(isCurrent ? Color.accentColor : .clear, lineWidth: 2) }
+                            .overlay {
+                                RoundedRectangle(cornerRadius: preset.theme.art == nil ? ThemeSwatch.size : 14)
+                                    .strokeBorder(isCurrent ? Color.accentColor : .clear, lineWidth: 2)
+                            }
                         Text(preset.name).font(.caption)
                     }
                     .contentShape(.rect)
@@ -49,14 +53,15 @@ struct AppearanceScreen: View {
                 .accessibilityAddTraits(isCurrent ? .isSelected : [])
             }
         }
-        .frame(maxWidth: .infinity)
     }
 }
 
 /// The real wheel, drawn with the first menu that has slices.
 private struct HaloPreview: View {
+    private static let height = 280.0
     private static let scale = 0.55
-    private static let height = Layout.radii.upperBound * 2 * scale + 16
+    /// Leaves room for what sticks out of the wheel, even at the largest size.
+    private static let artScale = height / (2 * (Layout.radii.upperBound + ArtView.margin(radius: Layout.radii.upperBound)))
 
     let config: HaloConfig
     let theme: Theme
@@ -64,7 +69,7 @@ private struct HaloPreview: View {
 
     var body: some View {
         WheelView(model: model)
-            .scaleEffect(Self.scale)
+            .scaleEffect(theme.art == nil ? Self.scale : Self.artScale)
             .frame(maxWidth: .infinity)
             .frame(height: Self.height)
             .environment(\.colorScheme, theme.colorScheme ?? systemScheme)
@@ -90,10 +95,21 @@ private struct HaloPreview: View {
 }
 
 private struct ThemeSwatch: View {
-    private static let size = 40.0
+    static let size = 40.0
+    private static let artRadius = 32.0
+    private static let artSlices = 6
     let theme: Theme
 
     var body: some View {
+        if theme.art == nil { disc } else { illustration }
+    }
+
+    private var illustration: some View {
+        WheelBackdrop(theme: theme, radius: Self.artRadius, count: Self.artSlices, highlighted: nil, isAnimated: false) { EmptyView() }
+            .padding(ArtView.margin(radius: Self.artRadius))
+    }
+
+    private var disc: some View {
         Circle()
             .fill(theme.tintColor ?? Color(nsColor: .windowBackgroundColor))
             .strokeBorder(.primary.opacity(0.2), lineWidth: 1)
