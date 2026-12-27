@@ -1,3 +1,8 @@
+> [!IMPORTANT]
+> **Halo lives on in Plinth.** The wheel is now one of ten parts of [Plinth](https://plinth.omgandhi.dev), a quiet app for the edges of your Mac.
+>
+> Halo itself gets no more updates. The copy you have keeps working and stays free, and version 0.2 can still be [downloaded here](https://github.com/Omgandhi18/halo/releases/latest). A new version of macOS may break it one day.
+
 <p align="center">
   <img src="docs/hero.png" width="720" alt="Three Halo wheels: Haunted with a skeleton on the rim, a cartoon character with eyes and gloves, and a cherry blossom">
 </p>
